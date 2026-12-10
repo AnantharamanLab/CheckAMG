@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 
+import hashlib
 import os
 import shutil
 import tarfile
+import time
 from pathlib import Path
 
 import requests
@@ -22,22 +24,27 @@ logger = setup_runner_logger(log_file_path=None, debug=False)
 # - db_version is a stable identifier that can be an override (e.g. "checkamg_db_v1_20260128").
 # - denovo_db_version is the matching stable identifier for the de-novo DB; required whenever
 #   "denovo_url" is set so the de-novo DB is version-pinned alongside the annotate DB.
+# - "md5" / "denovo_md5" are the Zenodo checksums of the tarballs, checked before extraction when set.
 CHECKAMG_DB_URL_RULES = [
     {
         "min_version": "1.1",
         "max_version": None, # open-ended
         "db_version": "CheckAMG_annotate_db_v1.1_20260316",
         "url": "https://zenodo.org/records/21776005/files/CheckAMG_annotate_db_v1.1_20260316.tar.gz?download=1",
+        "md5": "1090661e026819a98210a69bc8d34490",
         "denovo_db_version": "CheckAMG_denovo_db_v1.1_20260714",
         "denovo_url": "https://zenodo.org/records/21776005/files/CheckAMG_denovo_db_v1.1_20260714.tar.gz?download=1",
+        "denovo_md5": "4c160dd06b7b9db716f48b51ae182eb3",
     },
     {
         "min_version": "1.0",
         "max_version": "1.0",
         "db_version": "CheckAMG_annotate_db_v1.1_20260316",
         "url": "https://zenodo.org/records/20750360/files/CheckAMG_annotate_db_v1.1_20260316.tar.gz?download=1",
-        "denovo_db_version": "checkamg_denovo_db_v1.1_20260316",
+        "md5": "1090661e026819a98210a69bc8d34490",
+        "denovo_db_version": "CheckAMG_denovo_db_v1_20260605",
         "denovo_url": "https://zenodo.org/records/20750360/files/CheckAMG_denovo_db_v1_20260605.tar.gz?download=1",
+        "denovo_md5": "94dc128542300c72a8917c633effe0f7",
         # "tar_name": "CheckAMG_db_v1.1_20260316.tar.gz", # optional
         # "denovo_tar_name": "CheckAMG_denovo_db_v1.1_20260316.tar.gz", # optional
     },
@@ -46,6 +53,7 @@ CHECKAMG_DB_URL_RULES = [
         "max_version": "0.10.0", # inclusive
         "db_version": "checkamg_db_v1_20260128",
         "url": "https://zenodo.org/records/18407279/files/CheckAMG_db_v1_20260128.tar.gz?download=1",
+        "md5": "a3ffaf977f50dc7910e95b67ebc4771d",
         # "tar_name": "CheckAMG_db_v1_20260128.tar.gz", # optional
     },
 ]
@@ -58,12 +66,17 @@ def _parse_version(v: str) -> Version:
         raise RuntimeError(f"Invalid version string: {v}") from e
 
 def get_db_rule_for_db_version(db_version: str) -> dict:
-    matches = [r for r in CHECKAMG_DB_URL_RULES if r.get("db_version") == db_version]
+    matches = [
+        r for r in CHECKAMG_DB_URL_RULES
+        if db_version in (r.get("db_version"), r.get("denovo_db_version"))
+    ]
     if not matches:
-        available = ", ".join(sorted({r.get("db_version", "unknown") for r in CHECKAMG_DB_URL_RULES}))
+        available = ", ".join(sorted({
+            v for r in CHECKAMG_DB_URL_RULES
+            for v in (r.get("db_version"), r.get("denovo_db_version")) if v
+        }))
         raise RuntimeError(f"Unknown db_version '{db_version}'. Available: {available}")
-    if len(matches) > 1:
-        raise RuntimeError(f"Ambiguous db_version '{db_version}': multiple rules match.")
+    # Several rules can share one annotate DB, so the newest rule (listed first) is used
     rule = matches[0]
     if "url" not in rule:
         raise RuntimeError(f"DB rule missing 'url' for db_version '{db_version}': {rule}")
@@ -108,29 +121,54 @@ def _safe_extract_tar(tar: tarfile.TarFile, dest_dir: Path) -> None:
             raise RuntimeError(f"Unsafe tar entry detected (path traversal): {member.name}")
     tar.extractall(path=dest_dir)
 
-def _download_file(url: str, outpath: Path, force: bool = False, chunk_size: int = 1024 * 1024) -> None:
-    outpath.parent.mkdir(parents=True, exist_ok=True)
+def _file_size(path: Path) -> int:
+    return path.stat().st_size if path.exists() else 0
 
-    if outpath.exists() and not force:
-        logger.info(f"Tarball already exists at {outpath}. Skipping download.")
-        return
+def _is_retryable(e: requests.exceptions.RequestException) -> bool:
+    if isinstance(e, requests.exceptions.HTTPError):
+        return e.response is not None and (e.response.status_code >= 500 or e.response.status_code == 429)
+    return isinstance(e, (
+        requests.exceptions.ConnectionError,
+        requests.exceptions.ChunkedEncodingError,
+        requests.exceptions.Timeout,
+    ))
 
-    tmp = outpath.with_suffix(outpath.suffix + ".tmp")
-    if tmp.exists():
-        tmp.unlink()
-
-    logger.info(f"Downloading {url}")
-    with requests.get(url, stream=True, timeout=60) as r:
+def _remote_size(url: str) -> int | None:
+    try:
+        r = requests.head(url, allow_redirects=True, timeout=60)
         r.raise_for_status()
-        total = r.headers.get("Content-Length")
-        total_bytes = int(total) if total is not None else None
+    except requests.exceptions.RequestException:
+        return None
+    size = r.headers.get("Content-Length")
+    return int(size) if size else None
 
-        with open(tmp, "wb") as f, tqdm(
+def _stream_to_file(url: str, tmp: Path, start: int, total_bytes: int | None, chunk_size: int) -> int | None:
+    headers = {"Range": f"bytes={start}-"} if start else None
+    with requests.get(url, stream=True, timeout=60, headers=headers) as r:
+        r.raise_for_status()
+
+        if r.status_code == 206:
+            content_range = r.headers.get("Content-Range", "")
+            if not content_range.startswith(f"bytes {start}-"):
+                raise RuntimeError(f"Unexpected Content-Range '{content_range}' when resuming from byte {start}")
+            size = content_range.rsplit("/", 1)[-1]
+            if size.isdigit():
+                total_bytes = int(size)
+        else:
+            if start:
+                logger.warning("The server ignored the resume request. Restarting the download from the beginning.")
+                start = 0
+            size = r.headers.get("Content-Length")
+            if size:
+                total_bytes = int(size)
+
+        with open(tmp, "ab" if start else "wb") as f, tqdm(
             total=total_bytes,
+            initial=start,
             unit="B",
             unit_scale=True,
             unit_divisor=1024,
-            desc=outpath.name,
+            desc=tmp.name.removesuffix(".tmp"),
             leave=True,
         ) as pbar:
             for chunk in r.iter_content(chunk_size=chunk_size):
@@ -139,8 +177,79 @@ def _download_file(url: str, outpath: Path, force: bool = False, chunk_size: int
                 f.write(chunk)
                 pbar.update(len(chunk))
 
+    return total_bytes
+
+def _download_file(
+        url: str,
+        outpath: Path,
+        force: bool = False,
+        chunk_size: int = 1024 * 1024,
+        max_retries: int = 10,
+        retry_wait: int = 30,
+    ) -> None:
+    outpath.parent.mkdir(parents=True, exist_ok=True)
+
+    if outpath.exists() and not force:
+        logger.info(f"Tarball already exists at {outpath}. Skipping download.")
+        return
+
+    tmp = outpath.with_suffix(outpath.suffix + ".tmp")
+    if tmp.exists() and force:
+        tmp.unlink()
+
+    total_bytes = _remote_size(url)
+    logger.info(f"Downloading {url}")
+    if total_bytes is not None and _file_size(tmp) > total_bytes:
+        logger.warning(f"{tmp} is larger than the file being downloaded. Restarting the download from the beginning.")
+        tmp.unlink()
+
+    retries = 0
+    while True:
+        start = _file_size(tmp)
+        if total_bytes is not None and start == total_bytes:
+            break
+        if start:
+            logger.info(f"Resuming the download of {outpath.name} from {tqdm.format_sizeof(start, 'B', 1024)}")
+
+        try:
+            total_bytes = _stream_to_file(url, tmp, start, total_bytes, chunk_size)
+        except requests.exceptions.RequestException as e:
+            if not _is_retryable(e):
+                raise
+            error = str(e)
+        else:
+            if total_bytes is None or _file_size(tmp) == total_bytes:
+                break
+            if _file_size(tmp) > total_bytes:
+                tmp.unlink()
+                raise RuntimeError(f"Received more data than expected from {url}. The partial download was deleted.")
+            error = "the connection closed before the download finished"
+
+        retries = 1 if _file_size(tmp) > start else retries + 1
+        if retries > max_retries:
+            raise RuntimeError(
+                f"Downloading {url} failed {max_retries} times in a row without progress ({error}). "
+                f"The partial download was kept at {tmp}. "
+                "Run the same 'checkamg download' command again to resume it."
+            )
+        logger.warning(f"Download interrupted ({error}). Retrying in {retry_wait} s (attempt {retries} of {max_retries}).")
+        time.sleep(retry_wait)
+
     tmp.replace(outpath)
     logger.info(f"Downloaded to {outpath}")
+
+def _verify_md5(path: Path, expected: str | None) -> None:
+    if not expected:
+        return
+    logger.info(f"Verifying the checksum of {path.name}")
+    with open(path, "rb") as f:
+        actual = hashlib.file_digest(f, lambda: hashlib.md5(usedforsecurity=False)).hexdigest()
+    if actual != expected:
+        path.unlink()
+        raise RuntimeError(
+            f"{path.name} is corrupted or incomplete (MD5 {actual}, expected {expected}). "
+            "It was deleted, so running 'checkamg download' again will download it from the beginning."
+        )
 
 def _all_members_share_single_topdir(tar: tarfile.TarFile) -> str | None:
     top = None
@@ -215,10 +324,15 @@ def download_annotate_db(rule: dict, dest_dir: Path, checkamg_version: str, forc
     logger.info(f"Annotate database source URL: {url}")
 
     if extract_dir.exists() and not force:
-        logger.error(f"Database {chosen_db_version} already exists at {extract_dir}. Use --force to overwrite.")
-        raise RuntimeError(f"Database {chosen_db_version} already exists at {extract_dir}. Use --force to overwrite.")
+        msg = (
+            f"Database {chosen_db_version} already exists at {extract_dir}. Use --force to overwrite it, "
+            "or --no-download-annotate-db to skip it."
+        )
+        logger.error(msg)
+        raise RuntimeError(msg)
 
     _download_file(url, tar_path, force=force)
+    _verify_md5(tar_path, rule.get("md5"))
     _extract_tar_gz(tar_path, extract_dir, force=force)
 
     if tar_path.exists():
@@ -250,10 +364,15 @@ def download_denovo_db(rule: dict, dest_dir: Path, force: bool = False) -> Path 
     logger.info(f"De-novo database source URL: {denovo_url}")
 
     if denovo_extract_dir.exists() and not force:
-        logger.error(f"De-novo database already exists at {denovo_extract_dir}. Use --force to overwrite.")
-        raise RuntimeError(f"De-novo database already exists at {denovo_extract_dir}. Use --force to overwrite.")
+        msg = (
+            f"De-novo database already exists at {denovo_extract_dir}. Use --force to overwrite it, "
+            "or --no-download-denovo-db to skip it."
+        )
+        logger.error(msg)
+        raise RuntimeError(msg)
 
     _download_file(denovo_url, denovo_tar_path, force=force)
+    _verify_md5(denovo_tar_path, rule.get("denovo_md5"))
     _extract_tar_gz(denovo_tar_path, denovo_extract_dir, force=force)
 
     if denovo_tar_path.exists():

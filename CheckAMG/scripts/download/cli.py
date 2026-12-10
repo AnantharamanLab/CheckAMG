@@ -38,7 +38,7 @@ def add_download_subcommand(parser, subparsers, scripts_dir, default_threads, pc
         "--force",
         action="store_true",
         default=False,
-        help="Force re-download of databases even if they already exist.",
+        help="Force re-download of databases even if they already exist, discarding any partial downloads.",
     )
     download_parser.add_argument(
         "-r",
@@ -57,7 +57,10 @@ def add_download_subcommand(parser, subparsers, scripts_dir, default_threads, pc
         dest="db_version",
         type=str,
         default=None,
-        help="Exact CheckAMG database version identifier to download (overrides latest compatible).",
+        help=(
+            "Exact CheckAMG database version identifier to download (overrides latest compatible).\n"
+            "Accepts an annotate or a de-novo database identifier, e.g. CheckAMG_denovo_db_v1.1_20260714."
+        ),
     )
     download_parser.add_argument(
         "--download-annotate-db",

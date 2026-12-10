@@ -1,3 +1,10 @@
+# 1.2.1
+
+* Fixed `download` failing on a dropped connection and restarting the database download from the beginning when run again. Interrupted downloads are now retried automatically and resume from where they stopped. If `download` still exits early, the partial file is kept and running the command again resumes it. Use `--force` to discard it and start over
+* `download` now verifies the MD5 checksum of each database tarball before extracting it. A corrupted or incomplete tarball, including one left in the database directory by an earlier attempt, is deleted with an error instead of failing partway through extraction, and running `download` again downloads it fresh
+* The error shown when a database already exists now also suggests `--no-download-annotate-db` or `--no-download-denovo-db`, so an interrupted download can be resumed without downloading the finished database again
+* Fixed `download --db-version CheckAMG_annotate_db_v1.1_20260316` failing with "Ambiguous db_version". `--db-version` now also accepts de-novo database identifiers (`CheckAMG_denovo_db_v1.1_20260714`, or `CheckAMG_denovo_db_v1_20260605` for the database released with 1.0). The databases downloaded by default for each CheckAMG version are unchanged
+
 # 1.2
 
 This release reorganizes the outputs of `annotate`, `aggregate`, and `end-to-end` so that each results directory starts with a `README.txt` and two summary tables, and adds the evidence behind each prediction. The prediction methods, command-line options, and results are unchanged from 1.1.2: every column present in the 1.1.2 outputs has identical values. Only the output files are reorganized, so scripts that read 1.1.2 outputs by file path or column name may need to be updated.
