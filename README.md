@@ -1,10 +1,12 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/checkamg-logo7-circle-white-web-512px.png">
-    <img src="assets/logo/checkamg-logo7-square-transparent-web-512px.png" alt="CheckAMG logo" width="250">
-  </picture>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="https://raw.githubusercontent.com/AnantharamanLab/CheckAMG/main/assets/logo/checkamg-logo7-readme-header-phone-dark-2x.png 2x">
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AnantharamanLab/CheckAMG/main/assets/logo/checkamg-logo7-readme-header-phone-light-2x.png 2x">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AnantharamanLab/CheckAMG/main/assets/logo/checkamg-logo7-readme-header-dark-2x.png 2x">
+  <source srcset="https://raw.githubusercontent.com/AnantharamanLab/CheckAMG/main/assets/logo/checkamg-logo7-readme-header-light-2x.png 2x">
+  <img src="https://raw.githubusercontent.com/AnantharamanLab/CheckAMG/main/assets/logo/checkamg-logo7-readme-header-light-2x.png" alt="CheckAMG logo" align="right">
+</picture>
 
+# CheckAMG
 [![PyPI](https://img.shields.io/pypi/v/checkamg)](https://pypi.org/project/checkamg/)
 [![CheckAMG DB v1.1.1](https://img.shields.io/badge/CheckAMG%20DB-v1.1.1-green)](https://zenodo.org/records/21776005)
 [![CheckAMG Wiki](https://img.shields.io/badge/CheckAMG%20Wiki-orange?logo=github)](https://github.com/AnantharamanLab/CheckAMG/wiki)
