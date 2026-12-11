@@ -1,4 +1,10 @@
-# CheckAMG
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/checkamg-logo7-circle-white-web-512px.png">
+    <img src="assets/logo/checkamg-logo7-square-transparent-web-512px.png" alt="CheckAMG logo" width="250">
+  </picture>
+</p>
+
 [![PyPI](https://img.shields.io/pypi/v/checkamg)](https://pypi.org/project/checkamg/)
 [![CheckAMG DB v1.1.1](https://img.shields.io/badge/CheckAMG%20DB-v1.1.1-green)](https://zenodo.org/records/21776005)
 [![CheckAMG Wiki](https://img.shields.io/badge/CheckAMG%20Wiki-orange?logo=github)](https://github.com/AnantharamanLab/CheckAMG/wiki)
@@ -104,3 +110,7 @@ A preprint of the manuscript describing CheckAMG is now available on [bioRxiv](h
 
 * James C. Kosmopoulos (**kosmopoulos [at] wisc [dot] edu**)
 * Karthik Anantharaman (**karthik [at] bact [dot] wisc [dot] edu**)
+
+## Acknowledgments
+
+The CheckAMG logo was designed by Dinesh Kumar Kuppa Baskaran.

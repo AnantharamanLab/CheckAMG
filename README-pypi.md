@@ -1,4 +1,6 @@
-# CheckAMG
+<p align="center">
+  <img src="https://raw.githubusercontent.com/AnantharamanLab/CheckAMG/main/assets/logo/checkamg-logo7-square-white-web-512px.png" alt="CheckAMG logo" width="250">
+</p>
 
 **Automated discovery and curation of Auxiliary Metabolic Genes (AMGs), Auxiliary Regulatory Genes (AReGs), and Auxiliary Physiology Genes (APGs) encoded by viral genomes**
 
@@ -43,6 +45,8 @@ checkamg -h
 ## License
 
 GPL-3.0-or-later
+
+The CheckAMG logo was designed by Dinesh Kumar Kuppa Baskaran.
 
 **Installation, example data, and full documentation:**
 [https://github.com/AnantharamanLab/CheckAMG](https://github.com/AnantharamanLab/CheckAMG) and the [CheckAMG Wiki](https://github.com/AnantharamanLab/CheckAMG/wiki).
