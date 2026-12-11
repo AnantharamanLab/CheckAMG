@@ -1,3 +1,5 @@
+# CheckAMG
+
 <picture>
   <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="https://raw.githubusercontent.com/AnantharamanLab/CheckAMG/main/assets/logo/checkamg-logo7-readme-header-phone-dark-2x.png 2x">
   <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/AnantharamanLab/CheckAMG/main/assets/logo/checkamg-logo7-readme-header-phone-light-2x.png 2x">
@@ -6,16 +8,17 @@
   <img src="https://raw.githubusercontent.com/AnantharamanLab/CheckAMG/main/assets/logo/checkamg-logo7-readme-header-light-2x.png" alt="CheckAMG logo" align="right">
 </picture>
 
-# CheckAMG
 [![PyPI](https://img.shields.io/pypi/v/checkamg)](https://pypi.org/project/checkamg/)
-[![CheckAMG DB v1.1.1](https://img.shields.io/badge/CheckAMG%20DB-v1.1.1-green)](https://zenodo.org/records/21776005)
-[![CheckAMG Wiki](https://img.shields.io/badge/CheckAMG%20Wiki-orange?logo=github)](https://github.com/AnantharamanLab/CheckAMG/wiki)
-[![Frequently Asked Questions](https://img.shields.io/badge/Frequently%20Asked%20Questions-purple?logo=github)](https://github.com/AnantharamanLab/CheckAMG/wiki/FAQ)
+[![CheckAMG DB v1.1.1](https://img.shields.io/badge/DB-v1.1.1-green)](https://zenodo.org/records/21776005)
+[![CheckAMG Wiki](https://img.shields.io/badge/Wiki-orange?logo=github)](https://github.com/AnantharamanLab/CheckAMG/wiki)
+[![Frequently Asked Questions](https://img.shields.io/badge/FAQ-purple?logo=github)](https://github.com/AnantharamanLab/CheckAMG/wiki/FAQ)
 [![Issues](https://img.shields.io/badge/Issues-brown?logo=github)](https://github.com/AnantharamanLab/CheckAMG/issues)
 
 **Automated discovery and curation of Auxiliary Metabolic Genes (AMGs), Auxiliary Regulatory Genes (AReGs), and Auxiliary Physiology Genes (APGs) encoded by viral genomes**
 
 > ⚠️ **This tool is in active development and has not yet been peer-reviewed.**
+
+<br clear="right">
 
 CheckAMG identifies and curates high-confidence [auxiliary viral genes (AVGs: AMGs, AReGs, and APGs)](https://doi.org/10.1038/s41564-025-02095-4) in viral genomes. It combines two complementary approaches: a reference-based path that uses curated functional annotations and viral genome context, and a reference-independent path that uses a protein genome language model (Protein Set Transformer, PST). Its prediction approach reflects years of community-defined standards for identifying auxiliary genes, validating that they are virus-encoded, and filtering common misannotations.
 
