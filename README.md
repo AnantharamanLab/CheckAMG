@@ -109,7 +109,7 @@ To report bugs or request features, please use the [GitHub Issues page](https://
 ## Citation
 
 A preprint of the manuscript describing CheckAMG is now available on [bioRxiv](https://doi.org/10.64898/2026.09.23.753886). If you use CheckAMG in your work, please cite:
->Kosmopoulos, J. C., Martin, C., Wainaina, J. M., Bolduc, B., Urvoy, M., Sullivan, M. B., & Anantharaman, K. (2026). *CheckAMG: Accurate Identification of Auxiliary Viral Genes with Genome-Language Models.* bioRxiv, [https://doi.org/10.64898/2026.09.23.753886](https://doi.org/10.64898/2026.09.23.753886).
+>Kosmopoulos, J. C., Martin, C., Wainaina, J. M., Bolduc, B., Urvoy, M., Sullivan, M. B., & Anantharaman, K. (2026). *CheckAMG: Accurate Identification of Auxiliary Viral Genes with Genome Language Models.* bioRxiv, [https://doi.org/10.64898/2026.09.23.753886](https://doi.org/10.64898/2026.09.23.753886).
 
 ## Contact:
 
